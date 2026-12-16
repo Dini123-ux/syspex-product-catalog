@@ -389,6 +389,24 @@ D.packages.find(p=>p.id==="sensor-s3-light").parts=[["radar-eye-pro",1,14900000]
 /* Reference prices are per-unit. UWB products are not one package. */
 updatePackage("proxialert-uwb",{isProxi:true,price:null,subtitle:"UWB Technology · 4 equipment available individually"});
 
+
+/* Prepared proposal document files in SYSGUARD_Quick_Pricelist_12_Final_Documents.zip.
+   The original PDFs remain outside this public web repository until shared URLs are supplied. */
+const PREPARED_PDF_FILENAMES={
+ "c1":"01_SYSGUARD_SmartVision_C1_Proposal.pdf",
+ "c2":"02_SYSGUARD_SmartVision_C2_Proposal.pdf",
+ "c3":"03_SYSGUARD_SmartVision_C3_Proposal.pdf",
+ "wired-fc1":"04_SYSGUARD_SmartVision_Wired_FC1_Proposal.pdf",
+ "wired-cc1":"05_SYSGUARD_SmartVision_Wired_CC1_Proposal.pdf",
+ "wireless-fc1":"06_SYSGUARD_SmartVision_Wireless_FC1_Proposal.pdf",
+ "wireless-cc1":"07_SYSGUARD_SmartVision_Wireless_CC1_Proposal.pdf",
+ "smartvision-2-output":"08_SYSGUARD_SmartVision_2_Output_Proposal.pdf",
+ "sensor-s1":"09_SYSGUARD_Sensor_S1_Proposal.pdf",
+ "sensor-s2-lighting":"10_SYSGUARD_Sensor_S2_Lighting_Proposal.pdf",
+ "sensor-s3-light":"11_SYSGUARD_Sensor_S3_Light_Proposal.pdf",
+ "proxialert-uwb":"12_SYSGUARD_ProxiAlert_UWB_Unit_Prices.pdf"
+};
+
 const GOOGLE_DRIVE_DOCUMENTS={
   proposal:{
     "c1":"", "c2":"", "c3":"", "wired-fc1":"", "wired-cc1":"",
@@ -407,12 +425,13 @@ function documentAction(kind,id){
   const proposal=kind==='proposal';
   const title=proposal?(id==='proxialert-uwb'?'DOWNLOAD UNIT PRICE LIST':'DOWNLOAD PROPOSAL'):'DOWNLOAD BROCHURE';
   const link=GOOGLE_DRIVE_DOCUMENTS[kind]?.[id]?.trim()||'';
+  const pendingName=proposal?PREPARED_PDF_FILENAMES[id]||'':'';
   const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 17v3h16v-3"/></svg>';
   return `<div class="document-action">
     ${/^https:\/\//i.test(link)
         ? `<a class="document-btn" href="${txt(link)}" target="_blank" rel="noopener noreferrer" aria-label="${title} for ${txt(id)} (open Google Drive)">${icon}<span>${title}</span><span class="doc-external" aria-hidden="true">↗</span></a>`
         : `<button class="document-btn awaiting-link" type="button" data-unlinked="${proposal?'proposal':'brochure'}">${icon}<span>${title}</span><span class="doc-external" aria-hidden="true">↗</span></button>`}
-    <span class="document-helper">${link?'Buka file di Google Drive':'Link Google Drive belum diisi'}</span>
+    <span class="document-helper">${link?'Buka PDF di Google Drive':pendingName?'File PDF siap: '+pendingName+' · link publik belum ada':'Link Google Drive belum diisi'}</span>
   </div>`;
 }
 const P=Object.fromEntries(D.packages.map(x=>[x.id,x]));
@@ -588,7 +607,7 @@ document.addEventListener('click', e=>{
   const btn=e.target.closest('[data-unlinked]');
   if(!btn)return;
   const what={proposal:'proposal paket',brochure:'brochure produk',media:'video dan foto package',fullprice:'full price list'};
-  alert('Link Google Drive untuk '+(what[btn.dataset.unlinked]||'dokumen')+' belum diisi.');
+  alert('Dokumen sudah disiapkan, tetapi belum diunggah ke link publik. Silakan tambahkan Google Drive link untuk '+(what[btn.dataset.unlinked]||'dokumen')+'.');
 });
 function render(){const route=decodeURIComponent((location.hash||'#home').slice(1));let [kind,x,y]=route.split('/');let selected=P[x]?x:'c1';let isHome=kind==='home'||!kind;document.body.classList.toggle('home-mode',isHome);let html=isHome?homeView():kind==='vehicle'?vehicleView():kind==='workplace'?workplaceView():kind==='pricelist'?quickPricelistView():kind==='full-pricelist'?fullPricelistView():kind==='spec'?partSpecView(x,y):kind==='scenarios'?scenarioHome(x||'c1'):kind==='scenario'?scenarioDetail(x,y||'c1'):packageView(selected);$('#root').innerHTML=html;let chooser=$('#package-picker');if(chooser)chooser.onchange=e=>location.hash='#package/'+e.target.value;window.scrollTo(0,0)}
 window.addEventListener('hashchange',render);render();
