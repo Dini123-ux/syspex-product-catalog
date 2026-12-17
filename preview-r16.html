@@ -345,6 +345,18 @@ button[data-route]:focus-visible, .resource-link:focus-visible, .document-btn:fo
 .package-visual.overview-v16.package-visual-hero{min-height:0!important;height:auto!important}
 .category-tile .product-images .package-visual.overview-v16{height:100%!important;aspect-ratio:auto}
 .category-tile .product-images .package-visual.overview-v16>svg{width:100%!important;height:100%!important}
+
+/* R16 scenario detail: picture-only header, related spec links below. */
+.scenario-illustration-box{width:100%;margin:15px auto 22px;max-width:100%;overflow:hidden}
+.scenario-illustration-box>img{width:100%;display:block;height:auto;object-fit:contain;border-radius:14px}
+.scenario-illustration-box .package-visual{max-width:100%}
+.scenario-equipment{margin:25px 0 30px;border:1px solid #54514a;border-radius:17px;background:#151617;padding:22px}
+.scenario-equipment h2{font:900 clamp(19px,3vw,26px)/1.15 'Barlow Condensed',Impact,sans-serif;color:#fff;margin:0 0 16px}
+.scenario-eq-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:10px}
+.scenario-eq-row{display:flex;flex-direction:column;gap:11px;justify-content:space-between;background:#202123;border:1px solid #434343;border-radius:12px;padding:13px}
+.scenario-eq-row span{font-size:13px;font-weight:800;color:#fff}
+.scenario-eq-row button{max-width:max-content;min-height:36px;font-size:12px;cursor:pointer}
+.scenario-unavailable{padding:30px;background:#242321;color:#d6d6d6;border-radius:12px;border:1px solid #6b5820}
 </style></head><body>
 <header class="masthead"><img class="syspex-logo" id="syspex-logo" alt="SYSPEX"/><a class="sysguard-pill" href="#home" aria-label="Kembali ke halaman utama"><img class="sysguard-logo" id="sysguard-logo" alt="SYSGUARD — Smarter Protection, Safer Workplace"/></a></header>
 <main id="root" class="shell" aria-live="polite"></main>
@@ -621,8 +633,43 @@ function packageView(id){
  <div class="part-list">${p.parts.map((part,i)=>componentBlock(part,i,p.id)).join('')}</div></section>`+siteFoot();
 }
 function partSpecView(partId,from){const p=D.parts[partId];if(!p)return notFound();let sid=p.spec,sp=D.specs[sid];let facts=sp?.facts||[];let relevantName= D.specnames[sid]||p.name;let list=facts.map(([k,v])=>`<div class="spec-row"><div class="key">${txt(k)}</div><div class="value">${txt(v)}</div></div>`).join('');return `<button class="back" data-route="package/${escid(from||'c1')}">← BACK TO PACKAGE</button><section class="detail-grid"><div class="detail-image">${renderPartPhoto(partId)}</div><div class="detail-body"><div class="overline">PRODUCT · TECHNICAL SPECIFICATIONS</div><h1>${txt(p.name)}</h1><div class="model"><span>MODEL: ${txt(p.serial)}</span>${p.code?`<span>ITEMCODE: ${txt(p.code)}</span>`:''}</div>${documentAction("brochure",partId)}${sp?`<div class="kicker">FULL SPECIFICATION TABLE · SOURCE SLIDE ${sp.slide}</div><div class="spec-table">${list}</div>`:`<div class="spec-missing">Technical specifications for this exact model were not included in the supplied PowerPoint. Add the model's datasheet when available.</div>`}${p.note?`<div class="detail-note">${txt(p.note)}</div>`:''}</div></section>`+siteFoot()}
-function scenarioHome(from){if(from==='proxialert-uwb')return `<button class="back" data-route="package/${escid(from)}">← BACK TO PACKAGE</button>${heading('PROXIALERT · SYSTEM OVERVIEW','UWB beacon and pedestrian tag configuration',false)}${packageVisual(P['proxialert-uwb'],'hero')}`+siteFoot();return `<button class="back" data-route="package/${escid(from)}">← BACK TO PACKAGE</button>${heading('APPLICATION SCENARIOS','CLICK AN IMAGE TO VIEW ITS FULL ILLUSTRATION',false)}<section class="scenario-list scenario-images-only">${D.scenarios.map(s=>`<button class="scenario-tile" aria-label="View ${txt(s.title)} scenario" data-route="scenario/${s.id}/${escid(from)}"><img src="${asset(s.asset)}" alt="${txt(s.title)}"/><span class="scenario-open" aria-hidden="true">↗</span></button>`).join('')}</section>`+siteFoot()}
-function scenarioDetail(id,from){let s=D.scenarios.find(x=>x.id===id);if(!s)return notFound();return `<button class="back" data-route="scenarios/${escid(from)}">← BACK TO SCENARIOS</button>${heading(s.title,s.subtitle,false)}<div class="scenario-full"><img src="${asset(s.asset)}" alt="${txt(s.title)} illustration from supplied PPT"/><p style="color:#aaa;font-size:13px;margin-top:14px">Application illustration from the original presentation. Final site configuration and equipment compatibility must be verified.</p><button class="back" data-route="scenarios/${escid(from)}">← ALL SCENARIOS</button></div>`+siteFoot()}
+
+/* R16: show only source scenarios relevant to selected package. Never claim a mismatch as a package scenario. */
+const SCENARIO_BY_PACKAGE={
+ "c1":["ai-camera"],"c2":["ai-camera"],"c3":["ai-camera"],"smartvision-2-output":["ai-camera"],
+ "sensor-s1":["radar"],
+ "wired-fc1":[],"wired-cc1":[],"wireless-fc1":[],"wireless-cc1":[],
+ "sensor-s2-lighting":[],"sensor-s3-light":[]
+};
+const SCENARIO_PARTS={
+ radar:[["radar-wave","MILLIMETER WAVE RADAR"],["standard-camera","CAMERA (BASIC)"],["scenario-touch-monitor","TOUCHSCREEN WATERPROOF MONITOR"]],
+ "ai-camera":[["ai-camera","AI CAMERA"],["wired-monitor","WIRED MONITOR"]],
+ "integrated-ai":[["ai-camera","AI CAMERA"],["fork-camera","FORK CAMERA"],["radar-wave","MILLIMETER WAVE RADAR"]],
+ "integrated-camera":[["standard-camera","CAMERA (BASIC)"],["fork-camera","FORK CAMERA"],["radar-wave","MILLIMETER WAVE RADAR"]]
+};
+D.parts["scenario-touch-monitor"]={name:"TOUCHSCREEN WATERPROOF MONITOR",serial:"MHD-1034MD-RM",code:"V0673-0013 (set)",photo:"touch_monitor",spec:"touch_monitor",note:"Source presentation provides touchscreen waterproof monitor specification; verify exact model and package compatibility."};
+const scenarioEquipment=(pairs,from)=>'<section class="scenario-equipment"><h2>EQUIPMENT IN THIS SCENARIO</h2><div class="scenario-eq-list">'+pairs.map(([id,name])=>'<div class="scenario-eq-row"><span>'+txt(name)+'</span><button type="button" class="quick-details" data-route="spec/'+escid(id)+'/'+escid(from)+'">VIEW DETAIL SPECIFICATIONS ›</button></div>').join('')+'</div></section>';
+function scenarioHome(from){
+ if(from==='proxialert-uwb')return '<button class="back" data-route="package/proxialert-uwb">← BACK TO PRODUCT LINE</button>'
+  +'<div class="scenario-illustration-box">'+packageVisual(P["proxialert-uwb"],"hero")+'</div>'
+  +scenarioEquipment(P["proxialert-uwb"].parts.map(([id])=>[id,D.parts[id].name]),from)+siteFoot();
+ const packageName=P[from]?.name||"Selected package";
+ const ids=SCENARIO_BY_PACKAGE[from]||[];
+ const imgs=ids.map(id=>D.scenarios.find(x=>x.id===id)).filter(Boolean);
+ return '<button class="back" data-route="package/'+escid(from)+'">← BACK TO PACKAGE</button>'
+  +'<section class="scenario-selection">'
+  +(imgs.length?'<div class="scenario-list scenario-images-only">'+imgs.map(x=>'<button class="scenario-tile" aria-label="View '+txt(x.title)+' scenario" data-route="scenario/'+escid(x.id)+'/'+escid(from)+'"><img src="'+asset(x.asset)+'" alt="'+txt(x.title)+'"/><span class="scenario-open" aria-hidden="true">↗</span></button>').join('')+'</div>':'<div class="scenario-unavailable">No exact scenario image for '+txt(packageName)+' was supplied in the reference presentation. The package overview and technical specifications remain available.</div>')
+  +'</section>'+siteFoot();
+}
+function scenarioDetail(id,from){
+ const selected=D.scenarios.find(x=>x.id===id);
+ if(!selected||!(SCENARIO_BY_PACKAGE[from]||[]).includes(id))return notFound();
+ return '<button class="back" data-route="scenarios/'+escid(from)+'">← BACK TO SCENARIOS</button>'
+   +'<div class="scenario-full scenario-illustration-box"><img src="'+asset(selected.asset)+'" alt="'+txt(selected.title)+' illustration from original SYSGUARD PowerPoint"/>'
+   +'<p style="color:#aaa;font-size:13px;margin-top:14px">Application illustration from the original presentation. Final site configuration and equipment compatibility must be verified.</p></div>'
+   +scenarioEquipment(SCENARIO_PARTS[id]||[],from)
+   +'<button class="back" data-route="scenarios/'+escid(from)+'">← ALL SCENARIOS</button>'+siteFoot();
+}
 function notFound(){return `<div style="padding:60px 0"><h1>Page not found</h1><button class="back" data-route="package/c1">← RETURN TO SMARTVISION C1</button></div>`}
 
 const PAGE_ICONS = {
